@@ -38,7 +38,7 @@ class _DATA:
         "GrillableLimb": "Enabled",
         "DodgeByMouseMovement": "Disabled",
         "ArcheryTrajectory": "Enabled",
-        "AimingPerspective": "Nearest",
+        "AimingPerspective": "Keep Current",
         "Kgt1HMastery": "Enabled",
         "Cache": "Disabled",
         "AssetAnimation": [],

@@ -1167,7 +1167,7 @@ ModMenu = {
                     "FontScale": Language.MFontScale["M"],
                     "VSep": 0,
                     "Kind": MenuWidget.B_MenuItemOption,
-                    "Options": ["Nearest", "Maintain Current"],
+                    "Options": ["Nearest", "Keep Current"],
                     "SelOptionFunc2": GetAimingPerspectiveOption,
                     "Command": SetAimingPerspective,
                 },
