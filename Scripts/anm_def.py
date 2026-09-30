@@ -3869,6 +3869,7 @@ def Init():
     Bladex.AddAnmEvent("Dwf_jmp_1h","JumpEnd",0.610)
     Bladex.AddAnmEvent("Dwf_jmp_no","JumpEnd",0.610)
     Bladex.AddAnmEvent("Dwf_jmph0_no","JumpEnd",0.69)
+    Bladex.AddAnmEvent("Dwf_jmp_no","FinalItp",0.67)
     
     Bladex.AddAnmEvent("Amz_jmp_1h","JumpEnd",0.35)
     Bladex.AddAnmEvent("Amz_jmp_no","JumpEnd",0.35)

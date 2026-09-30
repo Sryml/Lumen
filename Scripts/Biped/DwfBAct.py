@@ -310,7 +310,7 @@ Bladex.AddBipedAction("Dwf","g_d_r","Dwf_g_d_r",0.256,1.0,0)
 
 
 #Dodges
-Bladex.AddBipedAction("Dwf","D_b","Dwf_d_b",0.0,0.930,0)
+Bladex.AddBipedAction("Dwf","D_b","Dwf_d_b",0.0,0.3913,0) # 0.93
 Bladex.AddBipedAction("Dwf","D_l","Dwf_g_d_l",0.0,0.220,0)
 Bladex.AddBipedAction("Dwf","D_r","Dwf_g_d_r",0.0,0.236,0)
 
