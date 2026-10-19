@@ -484,9 +484,11 @@ class B_InputManagerPtr:
         val = BInputc.B_InputManager_Bind2(self.this, arg0, arg1, arg2, arg3)
         return val
 
-    def GetInputActions(self):
-        # type: () -> B_InputActionsPtr
-        return self.InputActionsSet[self.GetInputActionsSet()]
+    def GetInputActions(self, set_name=""):
+        # type: (str) -> B_InputActionsPtr|None
+        if set_name == "":
+            set_name = self.GetInputActionsSet()
+        return self.InputActionsSet.get(set_name)
         # val = BInputc.B_InputManager_GetInputActions(self.this)
         # val = B_InputActionsPtr(val)
         # return val

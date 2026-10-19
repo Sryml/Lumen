@@ -21,22 +21,30 @@ InputManager = BInput.GetInputManager()
 DEBUG_IAS = "Lumen Debug"
 CAMERA_ROAMING_IAS = "Lumen Debug - Camera Roaming"
 LAST_IAS = []
+TOGGLE_LM_DEBUG = 0
 LM_DEBUG_KEEP = 0
 
 # uuid.uuid5(uuid.NAMESPACE_OID,"Lumen:MataEnemigo")
 WP_NAME = "b0665d50-c59c-5dfd-82b7-115cf93b9633"
 
 
+def PrintStatusMsg(msg):
+    import Actions
+
+    debugprint(msg)
+    Actions.ReportMsg(msg)
+
+
 # ----------------------------------
 # LM_Debug
 # ----------------------------------
-def ToggleInputSet():
+def LMD_Toggle():
     global LAST_IAS, LM_DEBUG_KEEP
 
-    if LM_DEBUG_KEEP:
-        LM_DEBUG_KEEP = 0
-        Bladex.RestartTime()
-        return
+    # if LM_DEBUG_KEEP:
+    #     LM_DEBUG_KEEP = 0
+    #     Bladex.RestartTime()
+    #     return
 
     CurrentIAS = InputManager.GetInputActionsSet()
     if BInput.CurrentlyActivated("Sneak") or BInput.CurrentlyActivated(
@@ -49,21 +57,29 @@ def ToggleInputSet():
         InputManager.SetInputActionsSet(IASet)
         LAST_IAS.append(CurrentIAS)
         #
-        if IASet == DEBUG_IAS:
-            Bladex.StopTime()
-        elif IASet == CAMERA_ROAMING_IAS:
+        # if IASet == DEBUG_IAS:
+        #     Bladex.StopTime()
+        if IASet == CAMERA_ROAMING_IAS:
             CAMERA_ROAMING.LMD_CR_OnEnter()
     elif LAST_IAS:
         InputManager.SetInputActionsSet(LAST_IAS[-1])
         LAST_IAS.remove(LAST_IAS[-1])
+        # Bladex.RestartTime()
+
+    PrintStatusMsg("Input set changed to: " + InputManager.GetInputActionsSet())
+
+
+# def Toggle_LM_Debug():
+#     global TOGGLE_LM_DEBUG
+#     TOGGLE_LM_DEBUG = 1
+#     LMD_Toggle()
+
+
+def LMD_Tab(on_press):
+    if on_press:
+        Bladex.StopTime()
+    else:
         Bladex.RestartTime()
-
-    debugprint("Input set changed to: " + InputManager.GetInputActionsSet())
-
-
-def LMD_Keep():
-    global LM_DEBUG_KEEP
-    LM_DEBUG_KEEP = 1
 
 
 def MataEnemigoEncarado():
@@ -136,7 +152,7 @@ def LMD_SimulateHit():
 
     me = Lumenx.GetControlCharacter()
     DamageType = "Debug"  # "Slash"
-    DamageZone = 1
+    DamageZone = 3
     DamageNode = 1
     Shielded = 0
     if me.DamageFunc:
@@ -185,7 +201,9 @@ class CameraRoaming:
         self.SpeedUp = 3.0
         self.SpeedDown = 1 / 3.0
         self.TurnSpeed = 0.008
-
+        self.MaxPitch = radians(90 - 89)  # 89
+        self.MinPitch = radians(90 - 89)  # 89
+        #
         self.SyncChar = 0
         self.Front = 0
         self.Back = 0
@@ -230,7 +248,8 @@ class CameraRoaming:
         self.ResetKey()
 
         o = Bladex.GetEntity("Player1")
-        o.Freeze()
+        o.Data.Flying = 1
+        # o.Freeze()
         cam = Bladex.GetEntity("Camera")
         cam.TType = 0
         cam.SType = 0
@@ -261,7 +280,8 @@ class CameraRoaming:
         keyb.RemoveListener(self.Listener.Name)
         #
         o = Bladex.GetEntity("Player1")
-        o.UnFreeze()
+        o.Data.Flying = 0
+        # o.UnFreeze()
         cam = Bladex.GetEntity("Camera")
         cam.SetPersonView("Player1")
         cam.Cut()
@@ -269,16 +289,19 @@ class CameraRoaming:
         #
         InputManager.SetInputActionsSet(LAST_IAS[-1])
         LAST_IAS.remove(LAST_IAS[-1])
-        debugprint("Input set changed to: " + InputManager.GetInputActionsSet())
+        PrintStatusMsg("Input set changed to: " + InputManager.GetInputActionsSet())
 
     def LMD_CR_SpeedUp(self):
         self.Speed = self.Speed + 30
+        PrintStatusMsg("Camera Roaming Speed: " + str(self.Speed))
 
     def LMD_CR_SpeedDown(self):
         self.Speed = max(8, self.Speed - 30)
+        PrintStatusMsg("Camera Roaming Speed: " + str(self.Speed))
 
     def LMD_CR_SpeedReset(self):
         self.Speed = self.SpeedDefault
+        PrintStatusMsg("Camera Roaming Speed reset to: " + str(self.Speed))
 
     def LMD_CR_Confirm(self):
         if self.Animation.isRunning():
@@ -295,6 +318,9 @@ class CameraRoaming:
             o = Bladex.GetEntity("Player1")
             cam = Bladex.GetEntity("Camera")
             o.Position = (Vector(cam.TPos) + self.TPosOffset).to_tuple()
+            PrintStatusMsg("Sync Characters")
+        else:
+            PrintStatusMsg("Unsync Characters")
 
     def LMD_CR_Teleport(self):
         if self.Animation.isRunning():
@@ -336,14 +362,16 @@ class CameraRoaming:
                 anim.run()
             #
             dummy.RemoveFromWorld()
+        PrintStatusMsg("Camera Roaming Teleported")
 
     def ListenDevice(self, x, y, z):
-        if self.Animation.isRunning():
-            return
         key = self.KeyMap.get(x)
         if key:
             self.__dict__[key] = z
         elif x in ("X_Axis", "Y_Axis"):
+            if self.Animation.isRunning():
+                return
+            #
             cam = Bladex.GetEntity("Camera")
             Position = Vector(cam.Position)
             TPos = Vector(cam.TPos)
@@ -360,10 +388,12 @@ class CameraRoaming:
                 direction = Quaternion((0, 1, 0), angle) * direction
             else:
                 if angle < 0:
-                    min_angle = -math.acos(direction.dot((0, -1, 0))) + 0.0174
+                    # up
+                    min_angle = -math.acos(direction.dot((0, -1, 0))) + self.MaxPitch
                     angle = max(min_angle, angle)
                 elif angle > 0:
-                    max_angle = math.acos(direction.dot((0, 1, 0))) - 0.0174
+                    # down
+                    max_angle = math.acos(direction.dot((0, 1, 0))) - self.MinPitch
                     angle = min(max_angle, angle)
                 if abs(angle) > epsilon:
                     axis = direction.cross(Vector((0, 1, 0))).normalized()
@@ -437,12 +467,16 @@ def AddInputSet():
     InputManager.SetInputActionsSet(DEBUG_IAS)
 
     Bladex.AddInputAction("LMD_Toggle", 0)
-    Bladex.AssocKey("LMD_Toggle", "Keyboard", "Grave", 0)
-    Bladex.AddBoundFunc("LMD_Toggle", ToggleInputSet)
+    Bladex.AssocKey("LMD_Toggle", "Keyboard", "Grave", 1)
+    Bladex.AddBoundFunc("LMD_Toggle", LMD_Toggle)
 
-    Bladex.AddInputAction("LMD_Keep", 0)
-    Bladex.AssocKey("LMD_Keep", "Keyboard", "Tab")
-    Bladex.AddBoundFunc("LMD_Keep", LMD_Keep)
+    Bladex.AddInputAction("LMD_Tab", 0)
+    Bladex.AssocKey("LMD_Tab", "Keyboard", "Tab")
+    Bladex.AddBoundFunc("LMD_Tab", Lumenx.Wrapper(LMD_Tab, 1))
+
+    Bladex.AddInputAction("LMD_Tab_Release", 0)
+    Bladex.AssocKey("LMD_Tab_Release", "Keyboard", "Tab", 0)
+    Bladex.AddBoundFunc("LMD_Tab_Release", Lumenx.Wrapper(LMD_Tab, 0))
 
     Bladex.AddInputAction("LMD_Shift", 0)
     Bladex.AssocKey("LMD_Shift", "Keyboard", "Shift")
@@ -499,6 +533,30 @@ def AddInputSet():
     Bladex.AssocKey("LMD_Freeze", "Keyboard", "Numpad2")
     Bladex.AddBoundFunc("LMD_Freeze", LMD_Freeze)
 
+    # ----------------------------------
+    DebugActions = InputManager.GetInputActions().actions
+    DefaultActions = InputManager.GetInputActions("Default").actions
+    BindedKeys = []
+    for action in DebugActions.values():
+        lst = action["Devices"]["Keyboard"] + action["Devices"]["Mouse"]
+        if lst:
+            BindedKeys = BindedKeys + list(map(lambda x: x[0], lst))
+
+    for action_name, action in DefaultActions.items():
+        Bladex.AddInputAction(action_name, action["IsConst"])
+        for BoundFunc in action["BoundFunc"]:
+            Bladex.AddBoundFunc(action_name, BoundFunc)
+
+        for key, on_press in action["Devices"]["Keyboard"]:
+            if key in BindedKeys:
+                continue
+            Bladex.AssocKey(action_name, "Keyboard", key, on_press)
+        for key, on_press in action["Devices"]["Mouse"]:
+            if key in BindedKeys:
+                continue
+            Bladex.AssocKey(action_name, "Mouse", key, on_press)
+    # ----------------------------------
+
     # CAMERA_ROAMING_IAS
     InputManager.AddInputActionsSet(CAMERA_ROAMING_IAS)
     InputManager.SetInputActionsSet(CAMERA_ROAMING_IAS)
@@ -536,7 +594,7 @@ def AddInputSet():
 
     Bladex.AddInputAction("Toggle_LM_Debug", 0)
     Bladex.AssocKey("Toggle_LM_Debug", "Keyboard", "Grave")
-    Bladex.AddBoundFunc("Toggle_LM_Debug", ToggleInputSet)
+    Bladex.AddBoundFunc("Toggle_LM_Debug", LMD_Toggle)
     #
     InputManager.SetInputActionsSet(OldIASet)
 
