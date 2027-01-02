@@ -2768,6 +2768,8 @@ class DalBlade(PersistantItemType):
 	def DestroyMe (self):
 		me=Bladex.GetEntity(self.Name)
 		if me:
+			me.Solid=0											# Add
+			Bladex.RemoveScheduledFunc(me.Name+" CheckOwner")	# 	-LeadHead
 			if self.MissileWhileSound: self.MissileWhileSound.StopSound()
 			if self.MissileImpactSound: self.MissileImpactSound.PlaySound(0)
 			self.FadeOut(self.Name)
