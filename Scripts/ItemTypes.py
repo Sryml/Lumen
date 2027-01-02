@@ -2360,7 +2360,7 @@ class BladeSword2Barbarian(BladeSword2):
 class DalWeapon(PersistantItemType):
 	Name=""
 	Speed= 15000.0
-	Spin= -0.8
+	Spin= -24
 	Axis= (1.0, 0.0, 0.0)
 	OwnerName= ""
 	C= None
@@ -2385,7 +2385,7 @@ class DalWeapon(PersistantItemType):
 		self.Name= me.Name
 		#self.Speed= 12000.0
 		self.Speed= 15000.0
-		self.Spin= -0.8
+		self.Spin= -24
 		self.Axis= (1.0, 0.0, 0.0)
 		self.OwnerName= ""
 		self.C= None
@@ -2401,6 +2401,7 @@ class DalWeapon(PersistantItemType):
 		self.ThrownBy= None
 		self.Target= None
 		self.Time2Grasp=0.4
+		self.prev_t = 0.0
 		# Create a looped sound
 		SoundName= "../../Sounds/vueltas-en-el-aire.wav"
 		self.spinsound= Bladex.CreateEntity (me.Name+"LoopSound", "Entity Sound", 0, 0, 0)
@@ -2437,6 +2438,7 @@ class DalWeapon(PersistantItemType):
 								self.ThrownBy,
 								self.Target,
 								self.Time2Grasp,
+								self.prev_t,
 								self.spinsound,
 								self.WeaponFX)
 
@@ -2468,6 +2470,7 @@ class DalWeapon(PersistantItemType):
 			self.ThrownBy,
 			self.Target,
 			self.Time2Grasp,
+			self.prev_t,
 			self.spinsound,
 			self.WeaponFX)= parms
 
@@ -2537,7 +2540,9 @@ class DalWeapon(PersistantItemType):
 
 	def MoveWeapon (self, time):
 		self.Weapon.RemoveFromWorld()
-		t= time-self.TimeWeaponStarted
+		t = time-self.TimeWeaponStarted
+		t_delta = t - self.prev_t
+		self.prev_t = t
 		wt= self.w*t
 		cos_wt= math.cos(wt)
 		sin_wt= math.sin(wt)
@@ -2584,7 +2589,7 @@ class DalWeapon(PersistantItemType):
 				self.Weapon.Impulse(0,10,0)
 				Bladex.RemoveAfterFrameFunc("DalWeaponMoveWeapon")
 		# Angular velocity
-		self.Weapon.RotateRel(0.0, 0.0, 0.0 ,self.Axis[0],self.Axis[1],self.Axis[2],self.Spin,1)
+		self.Weapon.RotateRel(0.0, 0.0, 0.0 ,self.Axis[0],self.Axis[1],self.Axis[2],(self.Spin*t_delta),1)
 
 class DalBlade(PersistantItemType):
 	Name=""
@@ -2763,6 +2768,8 @@ class DalBlade(PersistantItemType):
 	def DestroyMe (self):
 		me=Bladex.GetEntity(self.Name)
 		if me:
+			me.Solid=0											# Add
+			Bladex.RemoveScheduledFunc(me.Name+" CheckOwner")	# 	-LeadHead
 			if self.MissileWhileSound: self.MissileWhileSound.StopSound()
 			if self.MissileImpactSound: self.MissileImpactSound.PlaySound(0)
 			self.FadeOut(self.Name)
